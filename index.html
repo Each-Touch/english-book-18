@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>芝市小洋人学英文 - Sara's Supermarket Shopping</title>
+  <style>
+    /* ================= 1. 基础全局样式 ================= */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Comic Sans MS', 'PingFang SC', 'Microsoft YaHei', sans-serif; background-color: #E2F4ED; color: #333; padding-top: 76px; padding-bottom: 40px; }
+    .top-nav { position: fixed; top: 0; left: 0; width: 100%; height: 56px; background-color: #FDD95A; display: flex; align-items: center; padding: 0 20px; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .top-nav img { height: 36px; object-fit: contain; }
+
+    /* ================= 2. 核心布局与卡片 ================= */
+    .app-container { max-width: 800px; margin: 0 auto; padding: 0 15px; display: flex; flex-direction: column; }
+    .main-title { text-align: center; color: #2FA07A; font-size: 24px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .top-toolbar { background: #fff; border-radius: 12px; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+    .toolbar-title { font-weight: bold; color: #555; display: flex; align-items: center; gap: 6px; font-size: 15px;}
+    .btn-listen-all { background: #F89B29; color: #fff; border: none; border-radius: 20px; padding: 8px 16px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .btn-listen-all:hover { transform: scale(1.05); background: #e08b1a; }
+    .page-indicator { background: #fff; color: #666; font-size: 14px; font-weight: bold; padding: 6px 20px; border-radius: 20px; width: fit-content; margin: 0 auto 20px auto; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+
+    /* 🖼️ 图片区 */
+    .image-card { background: #fff; border-radius: 16px; padding: 6px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); position: relative; min-height: 250px; cursor: pointer; transition: transform 0.2s; }
+    .image-card:active { transform: scale(0.98); }
+    .image-card img { width: 100%; border-radius: 12px; display: block; object-fit: cover; aspect-ratio: 16/9; background-color: #f5f7fa; }
+    .img-error-box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #ffeaea; border-radius: 12px; display: none; flex-direction: column; align-items: center; justify-content: center; color: #d93025; padding: 20px; text-align: center; border: 2px dashed #d93025; z-index: 10; }
+    .img-error-box h3 { margin-bottom: 10px; font-size: 18px; }
+    .img-error-box p { font-size: 14px; color: #555; line-height: 1.6; }
+
+    /* 文字与交互区 */
+    .text-card { background: #fff; border-radius: 16px; padding: 30px 25px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); position: relative; min-height: 120px; }
+    .text-card::before { content: ''; position: absolute; top: 0; left: 20px; right: 20px; height: 4px; background: linear-gradient(90deg, #1C9F93, #FDD95A, #8CC63F); border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; opacity: 0.8; }
+    .en-text { font-size: 24px; font-weight: bold; line-height: 1.6; color: #333; }
+    .zh-text { font-size: 17px; color: #666; margin-top: 15px; display: none; border-top: 1px dashed #eee; padding-top: 15px; }
+    
+    .word { display: inline-block; padding: 0 2px; border-radius: 4px; transition: 0.2s; cursor: pointer; }
+    .word:hover { background-color: #FDD95A; color: #333; }
+    .word.playing { background-color: #1C9F93; color: #fff; }
+    
+    /* 重点单词虚线 */
+    .word.keyword { color: #F89B29; border-bottom: 2px dashed #F89B29; font-weight: 900;}
+    .word.keyword:hover { background-color: #F89B29; color: #fff; border-bottom-color: transparent; }
+    
+    /* 严苛跟读批改反馈框 */
+    .feedback-box { margin-top: 15px; padding: 15px; border-radius: 12px; font-size: 15px; background: #fdfdfd; display: none; border: 2px dashed #ccc; text-align: center; }
+
+    /* ================= 3. 底部功能控制台 ================= */
+    .controls-card { background: #fff; border-radius: 16px; padding: 25px 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); display: flex; flex-direction: column; align-items: center; gap: 15px; }
+    .btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
+    .action-btn { padding: 10px 16px; border-radius: 8px; border: none; color: white; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
+    .action-btn:active:not(:disabled) { transform: scale(0.95); }
+    .action-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    .btn-prev { background-color: #D3D3D3; color: #fff; } .btn-prev.active { background-color: #A3A3A3; } 
+    .btn-read { background-color: #1C9F93; } .btn-mic { background-color: #F89B29; }  
+    .btn-auto { background-color: #8CC63F; } .btn-trans { background-color: #5CB85C; } 
+    .btn-next { background-color: #5CB85C; padding: 10px 40px; border-radius: 10px;} 
+    .btn-mic.recording { background-color: #E74C3C; animation: pulse 1s infinite alternate; }
+    @keyframes pulse { 0% { transform: scale(1); } 100% { transform: scale(1.05); } }
+
+    /* ================= 4. 重点单词学习卡 3D ================= */
+    .overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 2000; backdrop-filter: blur(3px); }
+    .flashcard-container { perspective: 1000px; width: 320px; height: 460px; cursor: pointer; position: relative; }
+    .flashcard { width: 100%; height: 100%; position: relative; transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
+    .flashcard.is-flipped { transform: rotateY(180deg); }
+    .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); padding: 25px; text-align: center; }
+    .card-front { background: #fff; border: 4px solid #1C9F93; }
+    .card-back { background: #1C9F93; color: #fff; transform: rotateY(180deg); border: 4px solid #1C9F93;}
+    .close-btn { position: absolute; top: -45px; right: 0; font-size: 36px; color: #fff; cursor: pointer; }
+    .card-word { font-size: 36px; color: #1C9F93; font-weight: bold; margin-bottom: 10px; font-family: 'Comic Sans MS', sans-serif;}
+    .hint-text { font-size: 14px; color: #999; position: absolute; bottom: 20px; }
+    .card-back .card-word { color: #fff; font-size: 28px; }
+    .card-phonetic { font-size: 18px; color: #FDD95A; margin-bottom: 10px; font-family: Arial, sans-serif; font-weight: bold;}
+    .card-meaning { font-size: 18px; margin-bottom: 15px; font-weight: bold;}
+    .card-memory { font-size: 14px; background: rgba(255,255,255,0.15); padding: 12px 15px; border-radius: 10px; text-align: left; line-height: 1.6; margin-bottom: 15px; width: 100%; overflow-y: auto; max-height: 160px;}
+    .card-memory::-webkit-scrollbar { width: 4px; } .card-memory::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.4); border-radius: 4px; }
+    .play-btn { background: #FDD95A; border: none; color: #1C9F93; width: 55px; height: 55px; border-radius: 50%; font-size: 26px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.2); flex-shrink: 0;}
+    .play-btn:hover { transform: scale(1.1); }
+
+    /* ================= 5. 非核心词轻量翻译气泡贴 ================= */
+    .simple-toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: rgba(0, 0, 0, 0.85); color: white; padding: 15px 30px; border-radius: 16px; font-size: 16px; z-index: 3000; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+    .simple-toast.show { opacity: 1; }
+    .toast-word { color: #FDD95A; font-weight: bold; font-size: 24px; font-family: 'Comic Sans MS', sans-serif;}
+    .toast-ph { color: #C9DACC; font-size: 16px; font-family: Arial, sans-serif; }
+    .toast-zh { font-size: 18px; margin-top: 4px; font-weight: bold;}
+    
+    .speaker-name { color: #2FA07A; font-weight: 900; margin-right: 5px;}
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <img id="navLogo" src="小洋人绿.png" alt="芝市小洋人学英文" onerror="this.src='https://via.placeholder.com/200x40/FDD95A/2FA07A?text=请放入小洋人绿.png'">
+  </nav>
+
+  <div class="app-container">
+    <div class="main-title">🛒 Sara's Supermarket Shopping</div>
+
+    <div class="top-toolbar">
+      <div class="toolbar-title">📖 互动绘本阅读</div>
+      <button class="btn-listen-all" onclick="playFullStory()">🎵 完整故事磨耳朵</button>
+    </div>
+
+    <div class="page-indicator" id="pageIndicator"></div>
+
+    <div class="image-card" onclick="readCurrentPage()" title="点击图片朗读整页">
+      <img id="pageImg" src="" alt="绘本插画">
+      <div class="img-error-box" id="errorBox">
+        <h3>⚠️ 找不到本页的图片</h3>
+        <p>系统正在寻找名为 <strong id="expectedFileName" style="color:#d93025; font-size:20px;"></strong> 的图片文件，但没找到！</p>
+        <p style="font-size: 12px; margin-top: 10px;">提示：请确认图片已经按 00.png 到 20.png 依次重命名好了。</p>
+      </div>
+    </div>
+
+    <div class="text-card">
+      <div class="en-text" id="enText"></div>
+      <div class="zh-text" id="zhText"></div>
+      <div class="feedback-box" id="feedbackBox"></div>
+    </div>
+
+    <div class="controls-card">
+      <div class="btn-row">
+        <button class="action-btn btn-prev" id="btnPrev" onclick="changePage(-1)" disabled>⬅ 上一页</button>
+        <button class="action-btn btn-read" onclick="readCurrentPage()">🔊 朗读本页</button>
+        <button class="action-btn btn-mic" id="btnMic" onclick="toggleRecording()">🎤 跟读挑战</button>
+        <button class="action-btn btn-auto" id="btnAuto" onclick="toggleAutoPlay()">▶ 自动播放</button>
+        <button class="action-btn btn-trans" id="btnTrans" onclick="toggleTranslation()">🈯 显示翻译</button>
+      </div>
+      <div class="btn-row">
+         <button class="action-btn btn-next" id="btnNext" onclick="changePage(1)">下一页 ➡</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" onclick="closeCard()">
+    <div class="flashcard-container" onclick="event.stopPropagation()">
+      <div class="close-btn" onclick="closeCard()">×</div>
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="card-face card-front">
+          <div class="card-word" id="frontWord">Word</div>
+          <div class="hint-text">🖱️ 点击卡片翻转看【独家记忆法】</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-word" id="backWord">Word</div>
+          <div class="card-phonetic" id="cardPhonetic">/wɜːrd/</div>
+          <div class="card-meaning" id="cardMeaning">n. 单词</div>
+          <div class="card-memory" id="cardMemory">这里显示记忆法</div>
+          <button class="play-btn" onclick="event.stopPropagation(); playCurrentWord()">🔊</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="simpleToast" class="simple-toast"></div>
+
+  <script>
+    // ================= 🤖 图片精准加载 =================
+    function loadPageImage(pageIndex) {
+      const imgEl = document.getElementById('pageImg');
+      const errorBox = document.getElementById('errorBox');
+      const fileName = String(pageIndex).padStart(2, '0') + '.png';
+      
+      errorBox.style.display = 'none';
+      imgEl.style.display = 'block';
+      imgEl.onerror = function() {
+        imgEl.onerror = null; imgEl.style.display = 'none'; errorBox.style.display = 'flex';
+        document.getElementById('expectedFileName').innerText = fileName;
+      };
+      imgEl.src = fileName; 
+    }
+
+    // ================= 1. 全文 26 个核心重点词库 (大卡片) =================
+    const vocabDict = {
+      "supermarket": { ph: "[ˈsuːpəmɑːkɪt]", zh: "n. 超市", tip: "<b>💡 记忆法：</b>合成词——super(超级的)+market(市场)<br><b>🎯 搭配：</b>go to the supermarket 去超市" },
+      "shopping": { ph: "[ˈʃɒpɪŋ]", zh: "n. 购物", tip: "<b>🎯 搭配：</b>do the shopping 购物" },
+      "buy": { ph: "[baɪ]", zh: "v. 买", tip: "<b>🎯 搭配：</b>buy a book 买一本书<br><b>📝 用法：</b>过去式 bought" },
+      "buying": { base: "buy" }, "bought": { base: "buy" },
+      "thing": { ph: "[θɪŋ]", zh: "n. 东西；事物", tip: "<b>💡 联想记忆：</b>好多 thing(事情) 需要 think(想)" },
+      "things": { base: "thing" },
+      "small": { ph: "[smɔːl]", zh: "adj. 小的", tip: "<b>💡 联想记忆：</b>all(所有的) 房子都很 small(小的)" },
+      "store": { ph: "[stɔː(r)]", zh: "n. 商店", tip: "<b>💡 联想记忆：</b>store(商店) 被 storm(暴风雨) 摧毁<br><b>🎯 搭配：</b>toy store 玩具店" },
+      "stores": { base: "store" },
+      "first": { ph: "[fɜːst]", zh: "adv. 首先；第一", tip: "<b>🎯 搭配：</b>first of all 首先" },
+      "grape": { ph: "[ɡreɪp]", zh: "n. 葡萄", tip: "<b>🎯 搭配：</b>grape juice 葡萄汁" },
+      "grapes": { base: "grape" },
+      "banana": { ph: "[bəˈnɑːnə]", zh: "n. 香蕉", tip: "<b>💡 联想记忆：</b>爸爸(ba)拿(na)了一根香蕉后又拿(na)了一根" },
+      "bananas": { base: "banana" },
+      "juice": { ph: "[dʒuːs]", zh: "n. 果汁", tip: "" },
+      "then": { ph: "[ðen]", zh: "adv. 然后", tip: "<b>🎯 搭配：</b>from then on 从那时起" },
+      "some": { ph: "[sʌm]", zh: "adj. 一些", tip: "<b>🎯 搭配：</b>some time 一段时间" },
+      "milk": { ph: "[mɪlk]", zh: "n. 奶；牛奶", tip: "<b>🎯 搭配：</b>fresh milk 鲜奶" },
+      "bread": { ph: "[bred]", zh: "n. 面包", tip: "<b>💡 联想记忆：</b>b(不)+read(看书)→吃面包不要看书<br><b>🎯 搭配：</b>a piece of bread 一块面包" },
+      "yogurt": { ph: "[ˈjəʊɡət]", zh: "n. 酸奶", tip: "" },
+      "fridge": { ph: "[frɪdʒ]", zh: "n. 冰箱", tip: "<b>🎯 搭配：</b>in the fridge 在冰箱里<br><b>✨ 拓展：</b>美式写法 refrigerator" },
+      "candy": { ph: "[ˈkændi]", zh: "n. 糖果", tip: "<b>🎯 搭配：</b>a box of candy 一盒糖果<br><b>📝 用法：</b>复数形式 candies" },
+      "candies": { base: "candy" },
+      "carrot": { ph: "[ˈkærət]", zh: "n. 胡萝卜", tip: "<b>💡 联想记忆：</b>鹦鹉(parrot)在吃胡萝卜(carrot)" },
+      "carrots": { base: "carrot" },
+      "tomato": { ph: "[təˈmɑːtəʊ]", zh: "n. 西红柿", tip: "<b>💡 分音节记忆：</b>to-ma-to<br><b>📝 用法：</b>复数形式 tomatoes" },
+      "tomatoes": { base: "tomato" },
+      "food": { ph: "[fuːd]", zh: "n. 食物", tip: "<b>💡 音律记忆：</b>这种 food，看起来 good，吃起来像 wood<br><b>🎯 搭配：</b>junk food 垃圾食品" },
+      "yet": { ph: "[jet]", zh: "adv. 但是，然而", tip: "<b>🎯 搭配：</b>not yet 还没" },
+      "chicken": { ph: "[ˈtʃɪkɪn]", zh: "n. 鸡；鸡肉", tip: "<b>💡 词根记忆：</b>chick(小鸡)+en(名词后缀)→鸡" },
+      "potato": { ph: "[pəˈteɪtəʊ]", zh: "n. 土豆", tip: "<b>💡 分音节记忆：</b>po-ta-to<br><b>🎯 搭配：</b>potato chips 薯片<br><b>📝 用法：</b>复数形式 potatoes" },
+      "potatoes": { base: "potato" },
+      "list": { ph: "[lɪst]", zh: "n. 清单", tip: "<b>🎯 搭配：</b>on the list 在清单上" },
+      "salad": { ph: "[ˈsæləd]", zh: "n. 沙拉", tip: "<b>💡 分音节记忆：</b>sa-lad<br><b>🎯 搭配：</b>salad dressing 沙拉酱" },
+      "supper": { ph: "[ˈsʌpə(r)]", zh: "n. 晚餐", tip: "<b>💡 联想记忆：</b>super(超级)美味的一顿 supper(晚餐)<br><b>🎯 搭配：</b>have supper 吃晚饭" }
+    };
+
+    // ================= 1.5 非核心基础词 (轻量提示贴) =================
+    const basicDict = {
+      "i": { ph: "[aɪ]", zh: "pron. 我" }, "am": { ph: "[æm]", zh: "v. 是" }, "i'm": { ph: "[aɪm]", zh: "我是" },
+      "sara": { ph: "[ˈseərə]", zh: "n. 萨拉" }, "sara's": { base: "sara", zh: "萨拉的" },
+      "claire": { ph: "[kleə(r)]", zh: "n. 克莱尔" },
+      "at": { ph: "[æt]", zh: "prep. 在..." }, "a": { ph: "[ə]", zh: "art. 一个" },
+      "with": { ph: "[wɪð]", zh: "prep. 和...一起" }, "my": { ph: "[maɪ]", zh: "pron. 我的" },
+      "sister": { ph: "[ˈsɪstə(r)]", zh: "n. 姐妹" }, "and": { ph: "[ænd]", zh: "conj. 和" }, "like": { ph: "[laɪk]", zh: "v. 喜欢" }, "likes": { base: "like" },
+      "the": { ph: "[ðə]", zh: "art. 这/那" }, "but": { ph: "[bʌt]", zh: "conj. 但是" },
+      "parent": { ph: "[ˈpeərənt]", zh: "n. 父母" }, "parents": { base: "parent" }, "let": { ph: "[let]", zh: "v. 让" },
+      "me": { ph: "[miː]", zh: "pron. 我(宾格)" }, "see": { ph: "[siː]", zh: "v. 看看" },
+      "we": { ph: "[wiː]", zh: "pron. 我们" }, "need": { ph: "[niːd]", zh: "v. 需要" }, "to": { ph: "[tuː]", zh: "prep. 去；到" },
+      "fruit": { ph: "[fruːt]", zh: "n. 水果" }, "fruits": { base: "fruit" },
+      "don't": { ph: "[dəʊnt]", zh: "不要；没有" }, "have": { ph: "[hæv]", zh: "v. 有" }, "or": { ph: "[ɔː(r)]", zh: "conj. 或者" },
+      "home": { ph: "[həʊm]", zh: "n. 家" }, "for": { ph: "[fɔː(r)]", zh: "prep. 为了" },
+      "breakfast": { ph: "[ˈbrekfəst]", zh: "n. 早餐" }, "doesn't": { ph: "[ˈdʌznt]", zh: "不" }, 
+      "she": { ph: "[ʃiː]", zh: "pron. 她" }, "won't": { ph: "[wəʊnt]", zh: "将不" }, "today": { ph: "[təˈdeɪ]", zh: "n. 今天" },
+      "because": { ph: "[bɪˈkɒz]", zh: "conj. 因为" }, "lot": { ph: "[lɒt]", zh: "n. 许多" },
+      "in": { ph: "[ɪn]", zh: "prep. 在...里" }, "after": { ph: "[ˈɑːftə(r)]", zh: "prep. 在...之后" },
+      "that": { ph: "[ðæt]", zh: "pron. 那个" }, "are": { ph: "[ɑː(r)]", zh: "v. 是" }, "going": { ph: "[ˈɡəʊɪŋ]", zh: "v. 去" },
+      "take": { ph: "[teɪk]", zh: "v. 拿；取" }, "both": { ph: "[bəʊθ]", zh: "pron. 两个都" },
+      "love": { ph: "[lʌv]", zh: "v. 喜爱" }, "them": { ph: "[ðəm]", zh: "pron. 他们/它们" },
+      "too": { ph: "[tuː]", zh: "adv. 也" }, "favourite": { ph: "[ˈfeɪvərɪt]", zh: "adj. 最喜欢的" },
+      "of": { ph: "[əv]", zh: "prep. ...的" }, "mum": { ph: "[mʌm]", zh: "n. 妈妈" }, "dad": { ph: "[dæd]", zh: "n. 爸爸" },
+      "they": { ph: "[ðeɪ]", zh: "pron. 他们/它们" }, "on": { ph: "[ɒn]", zh: "prep. 在...上" },
+      "our": { ph: "[ɑː(r)]", zh: "pron. 我们的" }, "his": { ph: "[hɪz]", zh: "pron. 他的" }, "is": { ph: "[ɪz]", zh: "v. 是" }
+    };
+
+    // ================= 2. 绘本故事数据源 (包含封面，共 21 页) =================
+    const bookData = [
+      { en: "SARA'S SUPERMARKET SHOPPING", zh: "萨拉的超市购物之旅（封面）" },
+      { en: "I am Sara.", zh: "我是萨拉。" },
+      { en: "I'm at a supermarket with my sister Claire.", zh: "我和姐姐克莱尔正在一家超市里。" },
+      { en: "Claire and I like buying things at the supermarket, but my parents like buying things at small stores.", zh: "克莱尔和我喜欢在超市买东西，而我的父母喜欢在小商店买东西。" },
+      { en: "Let me see.", zh: "让我想想。" },
+      { en: "First, we need to buy some fruits.", zh: "首先，我们需要买一些水果。" },
+      { en: "\"We don't have grapes or bananas at home.\"", zh: "“家里没有葡萄和香蕉了。”" },
+      { en: "I like grapes and grape juice.", zh: "我喜欢葡萄和葡萄汁。" },
+      { en: "Claire likes bananas.", zh: "克莱尔喜欢香蕉。" },
+      { en: "\"Then we need to buy some milk.\"", zh: "“然后我们得买一些牛奶。”" },
+      { en: "\"For breakfast, I like bread, milk and some fruit.\"", zh: "“早餐，我喜欢吃面包、喝牛奶、吃一些水果。”" },
+      { en: "\"Claire doesn't like milk for breakfast, but she likes yogurt.\"", zh: "“克莱尔不喜欢早餐喝牛奶，但她喜欢酸奶。”" },
+      { en: "We won't buy yogurt today, because we have a lot in the fridge.", zh: "我们今天不买酸奶，因为冰箱里有很多。" },
+      { en: "\"After that, we are going to take some candies.\"", zh: "“之后，我们要去买一些糖果。”" },
+      { en: "\"Both Claire and I love them!\"", zh: "“克莱尔和我都喜欢吃！”" },
+      { en: "\"We need to buy some carrots and tomatoes, too.\"", zh: "“我们还得买些胡萝卜和西红柿。”" },
+      { en: "\"Carrots are the favourite food of Mum and me, yet Claire and Dad don't like them.\"", zh: "“胡萝卜是妈妈和我最喜欢的食物，但是克莱尔和爸爸不喜欢吃。”" },
+      { en: "They like tomatoes.", zh: "他们喜欢西红柿。" },
+      { en: "\"Chicken and potatoes are on our shopping list, too.\"", zh: "“鸡肉和土豆也在我们的购物清单里。”" },
+      { en: "Dad likes chicken and potato salad for supper.", zh: "爸爸晚餐喜欢吃鸡肉和土豆沙拉。" },
+      { en: "They are his favourite food.", zh: "那些是他最喜欢的食物。" }
+    ];
+
+    let currentPage = 0; let showTrans = false; let isAutoPlaying = false;
+    let autoPlayTimer = null; let currentCardWord = "";
+    
+    const globalAudio = new Audio();
+    if (window.speechSynthesis) { window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); }; }
+
+    // ================= 3. 核心渲染引擎 =================
+    function renderPage() {
+      const data = bookData[currentPage];
+      loadPageImage(currentPage);
+      document.getElementById('pageIndicator').innerText = `第 ${currentPage + 1} 页 / 共 ${bookData.length} 页`;
+      
+      const lines = data.en.split('\n');
+      let finalHtml = '';
+
+      lines.forEach((line, index) => {
+        let cleanText = line;
+        let speakerPrefix = "";
+        
+        const speakerMatch = cleanText.match(/^[A-Z][a-z]+:\s*"?/i);
+        if (speakerMatch && speakerMatch[0].includes(':')) {
+          speakerPrefix = speakerMatch[0];
+          cleanText = cleanText.substring(speakerMatch[0].length);
+        }
+
+        const tokens = cleanText.split(/([a-zA-Z]+(?:'[a-zA-Z]+)?)/);
+        let html = speakerPrefix ? `<span class="speaker-name">${speakerPrefix}</span>` : '';
+        
+        tokens.forEach(token => {
+          if (/^[a-zA-Z]+(?:'[a-zA-Z]+)?$/.test(token)) {
+            const lowerToken = token.toLowerCase();
+            let coreInfo = vocabDict[lowerToken]; let coreBase = lowerToken;
+            if (coreInfo && coreInfo.base) { coreBase = coreInfo.base; coreInfo = vocabDict[coreBase]; }
+            let basicInfo = basicDict[lowerToken]; let basicBase = lowerToken;
+            if (basicInfo && basicInfo.base) { basicBase = basicInfo.base; basicInfo = basicDict[basicBase]; }
+
+            if (coreInfo) {
+              const infoStr = encodeURIComponent(JSON.stringify(coreInfo));
+              html += `<span class="word keyword" onclick="showKeywordCard(event, '${coreBase}', '${infoStr}')">${token}</span>`;
+            } else if (basicInfo) {
+              const infoStr = encodeURIComponent(JSON.stringify(basicInfo));
+              html += `<span class="word" onclick="showSimpleTooltip(event, '${basicBase}', '${infoStr}', this)">${token}</span>`;
+            } else {
+              html += `<span class="word" onclick="playSingleWord(event, '${token.replace(/'/g, "\\'")}', this)">${token}</span>`;
+            }
+          } else { html += token; }
+        });
+        finalHtml += html;
+        if (index < lines.length - 1) finalHtml += '<br><br>'; 
+      });
+      
+      document.getElementById('enText').innerHTML = finalHtml;
+      document.getElementById('zhText').innerHTML = data.zh.replace(/\n/g, '<br><br>');
+      document.getElementById('zhText').style.display = showTrans ? 'block' : 'none';
+      document.getElementById('feedbackBox').style.display = 'none'; 
+
+      const btnPrev = document.getElementById('btnPrev');
+      if (currentPage === 0) { btnPrev.classList.remove('active'); btnPrev.disabled = true; } 
+      else { btnPrev.classList.add('active'); btnPrev.disabled = false; }
+
+      const btnNext = document.getElementById('btnNext');
+      if (currentPage === bookData.length - 1) {
+        btnNext.disabled = true; btnNext.style.backgroundColor = '#D3D3D3'; btnNext.innerText = '✅ 故事结束';
+      } else {
+        btnNext.disabled = false; btnNext.style.backgroundColor = '#5CB85C'; btnNext.innerText = '下一页 ➡';
+      }
+    }
+
+    // ================= 4. 真人外教双擎发音 =================
+    function playAudio(text, element = null, onEndedCallback = null) {
+      globalAudio.pause(); globalAudio.onended = null; globalAudio.onerror = null; window.speechSynthesis.cancel(); 
+      if (element) { element.classList.add('playing'); setTimeout(() => element.classList.remove('playing'), 800); }
+
+      let speakText = text;
+      // 跳过人名朗读及无用标点
+      speakText = speakText.replace(/^[A-Z][a-z]+:\s*"?/gm, '');
+      // 过滤双引号等符号，防止干扰 TTS
+      speakText = speakText.replace(/<[^>]*>?/gm, ' ').replace(/["“”]/g, '').replace(/[\r\n]+/g, ' ').trim();
+      if(!speakText) { if (onEndedCallback) onEndedCallback(); return; }
+
+      let url = '';
+      if (speakText.includes(" ") || speakText.length > 15) {
+        url = `https://tts.youdao.com/fanyivoice?word=${encodeURIComponent(speakText)}&le=eng&keyfrom=speaker-target`;
+      } else {
+        url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(speakText)}&type=2`;
+      }
+      globalAudio.src = url;
+
+      let fallbackTriggered = false;
+      const triggerFallback = () => {
+        if (fallbackTriggered) return; fallbackTriggered = true;
+        const synth = window.speechSynthesis;
+        const utterance = new SpeechSynthesisUtterance(speakText);
+        utterance.lang = 'en-US'; utterance.rate = 0.85;
+        const voices = synth.getVoices();
+        if (voices.length > 0) {
+          const bestVoice = voices.find(v => v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Siri') || v.name.includes('Alex'));
+          if (bestVoice) utterance.voice = bestVoice;
+        }
+        if (onEndedCallback) { utterance.onend = onEndedCallback; utterance.onerror = onEndedCallback; }
+        synth.speak(utterance);
+      };
+
+      globalAudio.onended = () => { if (!fallbackTriggered && onEndedCallback) onEndedCallback(); };
+      globalAudio.onerror = () => { triggerFallback(); };
+      const playPromise = globalAudio.play();
+      if (playPromise !== undefined) { playPromise.catch(e => { triggerFallback(); }); }
+    }
+
+    function playSingleWord(event, word, el) { event.stopPropagation(); stopAutoPlay(); playAudio(word, el); }
+
+    let toastTimeout;
+    function showSimpleTooltip(event, word, infoStr, el) {
+      event.stopPropagation(); stopAutoPlay(); playAudio(word, el);
+      const info = JSON.parse(decodeURIComponent(infoStr));
+      const toast = document.getElementById('simpleToast');
+      toast.innerHTML = `<span class="toast-word">${word}</span><span class="toast-ph">${info.ph}</span><span class="toast-zh">${info.zh}</span>`;
+      toast.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { toast.classList.remove('show'); }, 2500); 
+    }
+
+    function showKeywordCard(event, rawWord, infoStr) {
+      event.stopPropagation(); stopAutoPlay(); playAudio(rawWord); 
+      const info = JSON.parse(decodeURIComponent(infoStr)); currentCardWord = rawWord;
+      
+      document.getElementById('frontWord').innerText = rawWord;
+      document.getElementById('backWord').innerText = rawWord;
+      document.getElementById('cardPhonetic').innerText = info.ph;
+      document.getElementById('cardMeaning').innerHTML = info.zh;
+      const memoryBox = document.getElementById('cardMemory');
+      if (info.tip) { memoryBox.style.display = 'block'; memoryBox.innerHTML = info.tip; } else { memoryBox.style.display = 'none'; }
+      
+      document.getElementById('flashcard').classList.remove('is-flipped');
+      document.getElementById('overlay').style.display = 'flex';
+    }
+    
+    function flipCard() { document.getElementById('flashcard').classList.toggle('is-flipped'); }
+    function closeCard() { document.getElementById('overlay').style.display = 'none'; }
+    function playCurrentWord() { playAudio(currentCardWord); }
+
+    // ================= 6. 播放与连播控制 =================
+    function changePage(step) {
+      const newPage = currentPage + step;
+      if (newPage >= 0 && newPage < bookData.length) { stopAutoPlay(); currentPage = newPage; renderPage(); }
+    }
+
+    function toggleTranslation() {
+      showTrans = !showTrans;
+      document.getElementById('zhText').style.display = showTrans ? 'block' : 'none';
+      document.getElementById('btnTrans').innerText = showTrans ? '🈯 隐藏翻译' : '🈯 显示翻译';
+    }
+
+    function readCurrentPage() { stopAutoPlay(); playAudio(bookData[currentPage].en); }
+
+    function toggleAutoPlay() {
+      const btnAuto = document.getElementById('btnAuto');
+      if (isAutoPlaying) { stopAutoPlay(); } 
+      else { isAutoPlaying = true; btnAuto.innerHTML = '⏸ 停止连播'; btnAuto.style.backgroundColor = '#E74C3C'; playPageSequence(); }
+    }
+
+    function stopAutoPlay() {
+      isAutoPlaying = false; clearTimeout(autoPlayTimer); 
+      globalAudio.pause(); globalAudio.onended = null; window.speechSynthesis.cancel();
+      document.getElementById('btnAuto').innerHTML = '▶ 自动播放'; document.getElementById('btnAuto').style.backgroundColor = '#8CC63F'; 
+    }
+
+    function playPageSequence() {
+      if (!isAutoPlaying) return;
+      playAudio(bookData[currentPage].en, null, () => {
+        if (!isAutoPlaying) return;
+        autoPlayTimer = setTimeout(() => {
+          if (currentPage < bookData.length - 1) { currentPage++; renderPage(); playPageSequence(); } 
+          else { stopAutoPlay(); }
+        }, 1500); 
+      });
+    }
+
+    function playFullStory() { stopAutoPlay(); currentPage = 0; renderPage(); toggleAutoPlay(); }
+
+    // ================= 7. 🔥 魔鬼打分纠音引擎 =================
+    let recognition; let isRecording = false;
+
+    function initRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'en-US'; recognition.interimResults = false;
+        
+        recognition.onresult = function(event) {
+          const spoken = event.results[0][0].transcript;
+          let expected = bookData[currentPage].en;
+          expected = expected.replace(/^([A-Z][a-z]+):\s*"?/gm, '');
+          
+          const expWords = expected.toLowerCase().replace(/[^\w\s']/g, '').split(/\s+/).filter(w => w);
+          const spoWords = spoken.toLowerCase().replace(/[^\w\s']/g, '').split(/\s+/).filter(w => w);
+          
+          let matchCount = 0; let spoCopy = [...spoWords]; let formattedHtml = "";
+          const lines = bookData[currentPage].en.split('\n');
+          lines.forEach((line, idx) => {
+              const speakerMatch = line.match(/^([A-Z][a-z]+):\s*"?/i);
+              let cleanLine = line;
+              if (speakerMatch && speakerMatch[0].includes(':')) {
+                  formattedHtml += `<span class="speaker-name">${speakerMatch[0]}</span>`;
+                  cleanLine = cleanLine.substring(speakerMatch[0].length);
+              }
+              const tokens = cleanLine.split(/([a-zA-Z]+(?:'[a-zA-Z]+)?)/);
+              tokens.forEach(token => {
+                if (/^[a-zA-Z]+(?:'[a-zA-Z]+)?$/.test(token)) {
+                  const lowerToken = token.toLowerCase();
+                  const findIdx = spoCopy.indexOf(lowerToken);
+                  if (findIdx > -1) {
+                    matchCount++; spoCopy.splice(findIdx, 1);
+                    formattedHtml += `<span style="color:#1C9F93; font-weight:bold;">${token}</span>`; 
+                  } else {
+                    formattedHtml += `<span style="color:#d93025; text-decoration:underline; font-weight:bold;">${token}</span>`; 
+                  }
+                } else { formattedHtml += token; }
+              });
+              if(idx < lines.length - 1) formattedHtml += '<br><br>';
+          });
+          
+          let matchRate = expWords.length > 0 ? matchCount / expWords.length : 0;
+          let score = Math.floor(matchRate * 100);
+          
+          if (score >= 90) score = 100; else if (score > 75) score += 5; else if (score > 40) score += 10;
+          if (score > 100) score = 100;
+          
+          const fbBox = document.getElementById('feedbackBox');
+          fbBox.style.display = 'block';
+          
+          let titleHtml = "";
+          if (score >= 80) {
+             titleHtml = "✅ <b>太棒了！发音非常完美！</b>"; fbBox.style.borderColor = "#1C9F93"; fbBox.style.backgroundColor = "#eaf8f5";
+          } else if (score >= 50) {
+             titleHtml = "👍 <b>发音不错，注意红线标记的单词哦！</b>"; fbBox.style.borderColor = "#F89B29"; fbBox.style.backgroundColor = "#fff9ea";
+          } else {
+             titleHtml = "💪 <b>跟原句偏差有点大，重点练练红字部分再试一次！</b>"; fbBox.style.borderColor = "#E74C3C"; fbBox.style.backgroundColor = "#ffeaea";
+          }
+          
+          fbBox.innerHTML = `
+            ${titleHtml} <span style="color:${fbBox.style.borderColor}; font-weight:bold; font-size:16px;">(${score}分)</span><br>
+            <div style="margin-top:10px; background:#fff; padding:12px; border-radius:8px; font-size:22px; color:#555; text-align:left; line-height:1.6; border: 1px solid #eee;">
+              ${formattedHtml}
+            </div>
+            <div style="font-size:13px; color:#999; margin-top:8px; text-align:left;">💬 机器听到你读的是: <i style="color:#777">${spoken}</i></div>
+          `;
+        };
+
+        recognition.onend = function() {
+          isRecording = false; document.getElementById('btnMic').classList.remove('recording'); document.getElementById('btnMic').innerHTML = '🎤 跟读挑战';
+        };
+
+        recognition.onerror = function() {
+          const fbBox = document.getElementById('feedbackBox');
+          fbBox.style.display = 'block'; fbBox.style.borderColor = "#E74C3C"; fbBox.style.backgroundColor = "#ffeaea";
+          fbBox.innerHTML = "❌ 录音失败，请在浏览器顶部的地址栏中允许使用麦克风。";
+        };
+      }
+    }
+
+    function toggleRecording() {
+      if (!recognition) { alert('您的浏览器不支持口语评测，请使用电脑版 Chrome 或 Edge 浏览器体验。'); return; }
+      const btnMic = document.getElementById('btnMic');
+      const fbBox = document.getElementById('feedbackBox');
+
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        stopAutoPlay(); globalAudio.pause(); window.speechSynthesis.cancel();
+        recognition.start(); isRecording = true;
+        btnMic.classList.add('recording'); btnMic.innerHTML = '🛑 录音中...';
+        fbBox.style.display = 'block'; fbBox.style.borderColor = "#F89B29"; fbBox.style.backgroundColor = "#fdfdfd";
+        fbBox.innerHTML = "👂 正在仔细聆听中，请大声朗读上方页面的英文句子...";
+      }
+    }
+
+    window.onload = () => { renderPage(); initRecognition(); };
+  </script>
+</body>
+</html>
